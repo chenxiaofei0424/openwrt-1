@@ -18,8 +18,8 @@
 #
 
 TEXT_START	:= 0x80001000
-BZ_TEXT_START	:= 0x80700000
-BZ_STACK_START	:= 0x80800000
+BZ_TEXT_START	:= 0x80d00000
+BZ_STACK_START	:= 0x80e00000
 
 OBJCOPY		:= $(CROSS_COMPILE)objcopy -O binary -R .reginfo -R .note -R .comment -R .mdebug -S
 
@@ -43,7 +43,7 @@ dep:
 install:
 
 loader.gz: loader
-	gzip -nc9 $< > $@
+	libdeflate-gzip -12 -n -c $< > $@
 
 loader.elf: loader.o
 	cp $< $@

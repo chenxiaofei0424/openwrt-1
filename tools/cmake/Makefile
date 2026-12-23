@@ -7,14 +7,15 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=cmake
-PKG_VERSION:=3.22.1
+PKG_VERSION:=4.5.2
+PKG_VERSION_MAJOR:=$(word 1,$(subst ., ,$(PKG_VERSION))).$(word 2,$(subst ., ,$(PKG_VERSION)))
 PKG_RELEASE:=1
 PKG_CPE_ID:=cpe:/a:kitware:cmake
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://github.com/Kitware/CMake/releases/download/v$(PKG_VERSION)/ \
-		https://cmake.org/files/v3.19/
-PKG_HASH:=0e998229549d7b3f368703d20e248e7ee1f853910d42704aa87918c213ea82c0
+		https://cmake.org/files/v$(PKG_VERSION_MAJOR)/
+PKG_HASH:=643d30d1e939eaf827a9a8c4f1ec3ff67c2f6df9f8b90dc523f2c37eb545a2a7
 
 HOST_BUILD_PARALLEL:=1
 HOST_CONFIGURE_PARALLEL:=1
@@ -25,12 +26,31 @@ HOST_CONFIGURE_VARS += \
 	CC="$(HOSTCC_NOCACHE)" \
 	CXX="$(HOSTCXX_NOCACHE)" \
 	MAKEFLAGS="$(HOST_JOBS)" \
-	CXXFLAGS="$(HOST_CFLAGS)"
+	CXXFLAGS="$(HOST_CFLAGS)" \
+	MAKE="$(STAGING_DIR_HOST)/bin/ninja"
 
 HOST_CONFIGURE_ARGS := \
+	--no-debugger \
 	$(if $(MAKE_JOBSERVER),--parallel="$(MAKE_JOBSERVER)") \
 	--prefix="$(STAGING_DIR_HOST)" \
+	--system-expat \
+	--system-liblzma \
+	--system-zlib \
+	--system-zstd \
 	--generator=Ninja
+
+CMAKE_HOST_OPTIONS = \
+	-DLIBLZMA_INCLUDE_DIR="$(STAGING_DIR_HOST)/include" \
+	-DLIBLZMA_LIBRARY="$(STAGING_DIR_HOST)/lib/liblzma.a" \
+	-DZLIB_INCLUDE_DIR="$(STAGING_DIR_HOST)/include" \
+	-DZLIB_LIBRARY="$(STAGING_DIR_HOST)/lib/libz.a" \
+	-DZSTD_INCLUDE_DIR="$(STAGING_DIR_HOST)/include" \
+	-DZSTD_LIBRARY="$(STAGING_DIR_HOST)/lib/libzstd.a" \
+	-DBUILD_TESTING=OFF
+
+define Host/Configure
+	$(call Host/Configure/Default,-- $(CMAKE_HOST_OPTIONS))
+endef
 
 define Host/Compile/Default
 	+$(NINJA) -C $(HOST_BUILD_DIR) $(1)
